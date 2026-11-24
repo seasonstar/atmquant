@@ -227,3 +227,8 @@ scripts/render_structural_svm.py
 scripts/qa_structural_svm_article.py
 tests/test_structural_svm_ranker_calculator.py
 tests/test_structural_svm_ranker_item.py
+# 动态锚定VWAP 指标产物（2026-11-24，会员 calculator/item）
+scripts/render_dynamic_anchored_vwap.py
+scripts/qa_dynamic_anchored_vwap_article.py
+tests/test_dynamic_anchored_vwap_calculator.py
+tests/test_dynamic_anchored_vwap_item.py

@@ -58,6 +58,7 @@ EXTENDED_INDICATORS_CONFIG = {
     "bayesian_q": {"module": "bayesian_q_item", "class": "BayesianQItem", "type": "sub", "default_visible": False, "min_height": 120, "max_height": 180, "configurable": True},
     "random_forest_forecast": {"module": "random_forest_forecast_item", "class": "RandomForestForecastItem", "type": "main", "default_visible": False, "configurable": True},
     "structural_svm": {"module": "structural_svm_ranker_item", "class": "StructuralSvmRankerItem", "type": "main", "default_visible": False, "configurable": True},
+    "dynamic_anchored_vwap": {"module": "dynamic_anchored_vwap_item", "class": "DynamicAnchoredVwapItem", "type": "main", "default_visible": False, "configurable": True},
 }
 
 # 动态导入扩展指标
