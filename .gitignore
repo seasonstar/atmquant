@@ -232,3 +232,8 @@ scripts/render_dynamic_anchored_vwap.py
 scripts/qa_dynamic_anchored_vwap_article.py
 tests/test_dynamic_anchored_vwap_calculator.py
 tests/test_dynamic_anchored_vwap_item.py
+# 成交量分布双指标产物（2026-12-03，会员 calculator/item）
+scripts/render_volume_profile.py
+scripts/qa_volume_profile_article.py
+tests/test_volume_profile_calculator.py
+tests/test_volume_profile_items.py

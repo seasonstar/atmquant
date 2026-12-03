@@ -59,6 +59,8 @@ EXTENDED_INDICATORS_CONFIG = {
     "random_forest_forecast": {"module": "random_forest_forecast_item", "class": "RandomForestForecastItem", "type": "main", "default_visible": False, "configurable": True},
     "structural_svm": {"module": "structural_svm_ranker_item", "class": "StructuralSvmRankerItem", "type": "main", "default_visible": False, "configurable": True},
     "dynamic_anchored_vwap": {"module": "dynamic_anchored_vwap_item", "class": "DynamicAnchoredVwapItem", "type": "main", "default_visible": False, "configurable": True},
+    "volume_profile": {"module": "volume_profile_item", "class": "VolumeProfileItem", "type": "main", "default_visible": False, "configurable": True},
+    "fixed_volume_profile": {"module": "fixed_volume_profile_item", "class": "FixedRangeVolumeProfileItem", "type": "main", "default_visible": False, "configurable": True},
 }
 
 # 动态导入扩展指标
@@ -360,24 +362,23 @@ class EnhancedChartWidget(ChartWidget):
             attach_hud = getattr(item, "attach_hud", None)
             if callable(attach_hud) and getattr(item, "hud_item", None) is None:
                 attach_hud(plot)
-            # 指标可声明需要向右延伸的bar数（如随机森林预测器的未来轨迹）
-            extension = int(getattr(item, "preferred_x_extension", 0))
-            if extension > 0:
-                count = self._manager.get_count()
-                target = min(count - 1 + extension, count - 1 + 50)
-                self._right_ix = max(self._right_ix, target)
-                self._update_x_range()
         else:
             if key in self._items:
                 item = self._items[key]
                 self._plots["candle"].removeItem(item)
-                # HUD 是独立挂到 plot 的子项，需一并移除
-                hud_item = getattr(item, "hud_item", None)
-                if hud_item is not None:
-                    self._plots["candle"].removeItem(hud_item)
-                    item.hud_item = None
-        
+                # HUD 是独立挂到 plot 的子项，需一并移除并断开视口信号
+                detach_hud = getattr(item, "detach_hud", None)
+                if callable(detach_hud):
+                    detach_hud()
+                else:
+                    hud_item = getattr(item, "hud_item", None)
+                    if hud_item is not None:
+                        self._plots["candle"].removeItem(hud_item)
+                        item.hud_item = None
+
         self.main_indicator_visibility[name] = checked
+        # 指标可声明需要向右延伸的bar数，勾选与取消后都按当前可见指标重算
+        self._refresh_preferred_x_extension()
         self.update()
 
     def _toggle_sub_indicator(self, name: str, state: int):
@@ -430,6 +431,7 @@ class EnhancedChartWidget(ChartWidget):
             if history:
                 item.update_history(history)
                 item.update()
+            self._refresh_preferred_x_extension()
             self.update()
         item.apply_config = wrapped
         try:
@@ -1039,6 +1041,30 @@ class EnhancedChartWidget(ChartWidget):
         self.update()
 
     # ==================== 视图控制 ====================
+
+    def _get_max_preferred_x_extension(self) -> int:
+        """当前勾选主图指标所需的最大右侧留白，沿用图表50根上限。"""
+        extension = 0
+        for name, (_, key, _, _) in self.main_indicators.items():
+            if not self.main_indicator_visibility.get(name, False):
+                continue
+            item = self._items.get(key)
+            if item is not None:
+                extension = max(extension, int(getattr(item, "preferred_x_extension", 0)))
+        return min(50, max(0, extension))
+
+    def _refresh_preferred_x_extension(self) -> None:
+        """切合约、改配置或开关指标后，同步右侧留白，避免裁切或留下空白。"""
+        count = self._manager.get_count()
+        extension = self._get_max_preferred_x_extension()
+        self._right_ix = count - 1 + extension if extension > 0 else count
+        self._update_x_range()
+
+    def move_to_right(self) -> None:
+        """移动到最新K线，并保留当前指标需要的右侧延伸空间。"""
+        self._refresh_preferred_x_extension()
+        if self._cursor:
+            self._cursor.update_info()
 
     def _update_plot_limits(self) -> None:
         """更新绘图限制"""
